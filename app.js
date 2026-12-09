@@ -838,52 +838,100 @@ if ('speechSynthesis' in window) {
   };
   ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockTts, true));
 }
-function hasMnVoice() { return !_voices.length || !!getBestVoice('mn-MN'); }
 function getBestVoice(lang) {
   return _voices.find(v => v.lang === lang) || _voices.find(v => v.lang.startsWith(lang.split('-')[0])) || null;
 }
 let _speakSession = 0;
 // Apps like LINE / Messenger / Facebook / Instagram / WeChat open links in their
-// own built-in browser, which often cannot read text aloud.
+// own built-in browser, which often has no text-to-speech.
 const IN_APP_BROWSER = /Line\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK|Twitter/i.test(navigator.userAgent);
-const NO_TTS_MSG = '這個瀏覽器不能播放聲音，請用 Safari 或 Chrome 打開\nЭнэ хөтөч дуу тоглуулж чадахгүй. Safari эсвэл Chrome-оор нээнэ үү';
-let _ttsWarned = false;
-function warnNoTts() {
-  if (_ttsWarned) return;
-  if (!('speechSynthesis' in window) || (IN_APP_BROWSER && !getBestVoice('zh-CN') && _voices.length === 0)) { _ttsWarned = true; showNote(NO_TTS_MSG); }
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+
+// ── Online fallback voice ──
+// When the browser has no built-in Chinese voice, play Google Translate's
+// Chinese voice through one reusable <audio> element (needs internet).
+const NET_TTS_URL = t => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-CN&q=' + encodeURIComponent(t);
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let _netAudio = null, _forceNet = false, _netWarned = false;
+function netAudio() { if (!_netAudio) { _netAudio = new Audio(); _netAudio.preload = 'auto'; } return _netAudio; }
+// iPhone: an <audio> element may only play later (e.g. auto-play after a short
+// delay) if it was started once inside a tap — do that with a silent sound.
+(() => {
+  let done = false;
+  const unlock = () => {
+    if (done) return; done = true;
+    try { const a = netAudio(); a.src = SILENT_WAV; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+    ['touchend', 'click', 'keydown'].forEach(ev => document.removeEventListener(ev, unlock, true));
+  };
+  ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, true));
+})();
+function hasLocalZhVoice() {
+  if (_forceNet || !('speechSynthesis' in window)) return false;
+  if (IN_APP_BROWSER && IS_ANDROID) return false;          // Android app browsers: speech is unreliable
+  if (!_voices.length) _voices = window.speechSynthesis.getVoices();
+  return !!getBestVoice('zh-CN');
+}
+function usingNetVoice() { return !hasLocalZhVoice(); }
+function netSpeak(list, session, rate, onComplete) {
+  const a = netAudio();
+  const r = Math.max(0.6, Math.min(1, (rate != null ? rate : 0.9) / 0.85));
+  let idx = 0;
+  const next = () => {
+    if (session !== _speakSession) return;
+    if (idx >= list.length) { if (onComplete) onComplete(); return; }
+    const text = String(list[idx++].text).replace(/\s*\/\s*/g, '，');
+    a.onended = () => setTimeout(next, 200);
+    a.onerror = () => {
+      if (!_netWarned) { _netWarned = true; showNote('需要網路才能播放中文聲音\nХятад дуу сонсохын тулд интернэт хэрэгтэй'); }
+      setTimeout(next, 200);
+    };
+    a.src = NET_TTS_URL(text);
+    a.defaultPlaybackRate = r; a.playbackRate = r;
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+  };
+  next();
 }
 function speakSequence(items, onComplete, rate) {
-  if (!('speechSynthesis' in window)) { warnNoTts(); return; }
-  // Skip Mongolian items when the device has no Mongolian voice (otherwise a
-  // wrong-language voice would mangle the Cyrillic).
+  // Traditional text → simplified for the voice.
   items = items.map(i => (i && /^zh/.test(i.lang) && ZH_SPEAK.has(i.text)) ? { ...i, text: ZH_SPEAK.get(i.text) } : i);
   // Mongolian is never spoken (user decision); Chinese only.
   const filtered = items.filter(i => i.text && !/^mn/.test(i.lang));
-  if (filtered.length) warnNoTts();
   if (!filtered.length) { if (onComplete) setTimeout(onComplete, 300); return; }
   const session = ++_speakSession;
+  if (_netAudio) { try { _netAudio.pause(); } catch (e) {} }
+  if (!hasLocalZhVoice()) {
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    netSpeak(filtered, session, rate, onComplete);
+    return;
+  }
   const ss = window.speechSynthesis;
   if (ss.speaking || ss.pending) ss.cancel();
   try { ss.resume(); } catch (e) {}
-  if (!_voices.length) _voices = ss.getVoices();
-  function doSpeak() {
-    let idx = 0;
-    function speakNext() {
-      if (session !== _speakSession) return; // cancelled — do NOT call onComplete
-      if (idx >= filtered.length) { if (onComplete) onComplete(); return; }
-      const item = filtered[idx++];
-      const u = new SpeechSynthesisUtterance(item.text);
-      u.lang = item.lang; u.rate = rate != null ? rate : 0.9;
-      const v = getBestVoice(item.lang); if (v) u.voice = v;
-      u.onend = () => setTimeout(speakNext, 240);
-      u.onerror = () => setTimeout(speakNext, 240);
-      window.speechSynthesis.speak(u);
-    }
-    speakNext();
+  let idx = 0;
+  function speakNext() {
+    if (session !== _speakSession) return; // cancelled — do NOT call onComplete
+    if (idx >= filtered.length) { if (onComplete) onComplete(); return; }
+    const item = filtered[idx++];
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.lang = item.lang; u.rate = rate != null ? rate : 0.9;
+    const v = getBestVoice(item.lang); if (v) u.voice = v;
+    u.onend = () => setTimeout(speakNext, 240);
+    u.onerror = (e) => {
+      // The built-in voice failed (not just interrupted): switch to the online voice.
+      if (e && e.error && !/interrupted|canceled/.test(e.error) && session === _speakSession) {
+        _forceNet = true; netSpeak(filtered.slice(idx - 1), session, rate, onComplete); return;
+      }
+      setTimeout(speakNext, 240);
+    };
+    ss.speak(u);
   }
-  doSpeak();
+  speakNext();
 }
-function stopSpeech() { if ('speechSynthesis' in window) { _speakSession++; window.speechSynthesis.cancel(); } }
+function stopSpeech() {
+  _speakSession++;
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  if (_netAudio) { try { _netAudio.pause(); } catch (e) {} }
+}
 function maybeSpeakFlashFront(word) {
   if (appState.settings.reverseDirection) { if (appState.settings.viAudio) speakSequence([{ text: word.vi, lang: 'mn-MN' }]); }
   else { if (appState.settings.zhAudio) speakSequence([{ text: word.zh, lang: 'zh-CN' }]); }
@@ -1991,14 +2039,12 @@ function bindEvents() {
   $('#viAudioToggle').onchange = e => { appState.settings.viAudio = e.target.checked; saveState(); };
   $('#ttsTestBtn').onclick = () => {
     const out = $('#ttsTestResult');
-    if (!('speechSynthesis' in window)) { out.textContent = '❌ ' + NO_TTS_MSG; return; }
-    _voices = window.speechSynthesis.getVoices();
-    const v = getBestVoice('zh-CN');
+    if ('speechSynthesis' in window) _voices = window.speechSynthesis.getVoices();
     speakSequence([{ text: '你好，我是山豬大王', lang: 'zh-CN' }], null, 0.9);
+    const v = hasLocalZhVoice() && getBestVoice('zh-CN');
     out.textContent = v
-      ? `✅ 中文語音：${v.name}\n如果還是聽不到，請檢查音量和 iPhone 側邊的靜音開關。\nДуу сонсогдохгүй бол дууны хэмжээ болон чимээгүй горимыг шалгана уу.`
-      : (IN_APP_BROWSER ? '❌ ' + NO_TTS_MSG
-         : `⚠️ 找不到中文語音（共 ${_voices.length} 個語音）。請到手機設定 → 文字轉語音，下載中文。\nУтасны тохиргооноос хятад дуу хоолой татаж авна уу.`);
+      ? `✅ 使用手機內建中文語音：${v.name}\n如果聽不到，請檢查音量和 iPhone 側邊的靜音開關。\nДуу сонсогдохгүй бол дууны хэмжээ болон чимээгүй горимыг шалгана уу.`
+      : `🌐 這個瀏覽器沒有內建中文語音，改用網路語音（需要網路）。\nОнлайн дуу хоолой ашиглаж байна (интернэт хэрэгтэй).\n如果聽不到，請檢查網路、音量和 iPhone 側邊的靜音開關。`;
   };
   $('#romanToggle').onchange = e => { appState.settings.showRoman = e.target.checked; saveState(); rerenderForRoman(); };
   $('#tradToggle').onchange = e => { appState.settings.trad = e.target.checked; saveState(); applyScript(); rerenderForRoman(); };

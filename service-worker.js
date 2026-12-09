@@ -1,4 +1,4 @@
-const CACHE = 'boar-hsk-mn-v20';
+const CACHE = 'boar-hsk-mn-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -33,5 +33,7 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // Only handle this site's own files; online voice audio etc. goes straight to the network.
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request)));
 });

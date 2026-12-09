@@ -2,6 +2,8 @@
 <html lang="mn">
 <head>
   <meta charset="UTF-8" />
+  <!-- no Referer: the online Chinese voice (Google) refuses requests that carry one -->
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>山豬大王の單字練習 · HSK</title>
   <link rel="manifest" href="manifest.json" />
@@ -93,7 +95,7 @@
   <!-- ══ HOME ══ -->
   <section class="screen" id="homeScreen">
     <div class="safe">
-      <div class="card quote-box">
+      <div class="card quote-box" style="display:none"><!-- quote card removed from home (user request); kept hidden so the quote code still finds its elements -->
         <div class="quote-inner">
           <img class="quote-boar-avatar" src="assets/boar_datouzhao.png" alt="">
           <div class="quote-texts">
