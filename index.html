@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>山豬大王の單字練習 · HSK</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#c0724a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="山豬HSK" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ══ LOADING SCREEN ══ -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loading-content">
+    <img src="assets/boar_study.png" class="loading-boar" alt="山豬大王">
+    <h1 class="loading-title">山豬大王の<br>HSK 單字練習</h1>
+    <p class="loading-sub">Өдөр бүр HSK үг цээжилье 🐗</p>
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- ══ LEVEL SELECT ══ -->
+  <section class="screen" id="levelScreen">
+    <div class="safe level-safe">
+      <div class="level-hero">
+        <img src="assets/boar_study.png" alt="" class="level-boar">
+        <h1 class="level-title">山豬大王の HSK 單字練習</h1>
+        <p class="level-sub">Түвшнээ сонгоно уу / 請選擇程度</p>
+      </div>
+      <button class="placement-cta" id="placementCta">🎯 不確定程度？做個程度測驗 / Түвшин тогтоох шалгалт</button>
+      <div class="level-cards" id="levelCards"></div>
+    </div>
+  </section>
+
+  <!-- ══ PLACEMENT TEST (程度測驗) ══ -->
+  <section class="screen" id="placementScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-title">🎯 程度測驗 / Түвшин тогтоох</div>
+        <div class="icon-spacer"></div>
+      </header>
+      <div class="placement-scroll">
+        <div class="pl-step" id="plStep1">
+          <div class="pl-q">① 你覺得自己目前的中文程度？<br><small>Таны хятад хэлний одоогийн түвшин?</small></div>
+          <div class="pl-opts" id="plSelfOpts"></div>
+        </div>
+        <div class="pl-step hidden" id="plStep2">
+          <div class="pl-q">② 你的目標程度？<br><small>Таны зорилго?</small></div>
+          <div class="pl-opts" id="plGoalOpts"></div>
+          <div class="pl-q">③ 打算學多久達成？<br><small>Хэр удаан хугацаанд сурах вэ?</small></div>
+          <div class="pl-opts" id="plTimeOpts"></div>
+          <button class="primary-btn" id="plToTestBtn">開始測驗 / Шалгалт эхлэх</button>
+        </div>
+        <div class="pl-step hidden" id="plStep3">
+          <div class="pl-q">④ 點選你「看得懂」的單字<br><small>Утгыг нь мэдэх үгээ сонгоно уу</small></div>
+          <div class="pl-test-grid" id="plTestGrid"></div>
+          <button class="primary-btn" id="plFinishBtn">完成測驗 / Дуусгах</button>
+          <p class="pl-note">😊 別擔心，這只是幫你抓個起點。之後若覺得程度不合，隨時都能在等級頁重新調整或再做一次測驗。<br><small>Санаа зовох хэрэггүй, энэ бол зөвхөн эхлэх цэг — түвшнээ хэзээ ч сольж эсвэл дахин шалгалт өгч болно.</small></p>
+        </div>
+        <div class="pl-step hidden" id="plStep4">
+          <div class="pl-result" id="plResult"></div>
+          <button class="primary-btn" id="plStartBtn">從這個程度開始 / Сурч эхлэх</button>
+          <button class="secondary-btn" id="plRetryBtn">重做測驗 / Дахин өгөх</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ UNIT GRID (visual unit picker) ══ -->
+  <section class="screen" id="unitGridScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-center">
+          <div class="topbar-title" id="unitGridTitle"></div>
+          <div class="wordlist-count">Хичээл сонгох / 選擇單元</div>
+        </div>
+        <div class="icon-spacer"></div>
+      </header>
+      <div class="unit-grid-legend" id="unitGridLegend"></div>
+      <div class="unit-grid-scroll"><div class="unit-grid" id="unitGrid"></div></div>
+    </div>
+  </section>
+
+  <!-- ══ HOME ══ -->
+  <section class="screen" id="homeScreen">
+    <div class="safe">
+      <div class="card quote-box">
+        <div class="quote-inner">
+          <img class="quote-boar-avatar" src="assets/boar_datouzhao.png" alt="">
+          <div class="quote-texts">
+            <p class="quote-zh" id="quoteZh"></p>
+            <p class="quote-vi" id="quoteVi"></p>
+          </div>
+        </div>
+      </div>
+      <div class="card menu-top">
+        <div class="menu-top-row">
+          <button class="unit-change-btn" id="unitChangeBtn">
+            <span class="unit-change-title" id="menuTitle">單元 1</span>
+            <span class="unit-change-hint">🔲 換單元 / Хичээл солих ▾</span>
+          </button>
+          <button class="icon-btn" data-action="settings">⚙</button>
+        </div>
+        <div class="level-indicator-row">
+          <button class="level-indicator-btn" id="levelIndicatorBtn"></button>
+        </div>
+      </div>
+      <div class="menu-grid">
+        <button class="menu-btn learn" data-mode="wordlist"><span>🔊</span><b>單字表</b><small>Үгийн жагсаалт</small></button>
+        <button class="menu-btn learn" data-mode="sentcards"><span>📝</span><b>句子學習卡</b><small>Өгүүлбэр карт</small></button>
+        <button class="menu-btn learn" data-mode="flash"><span>🃏</span><b>翻卡</b><small>Карт эргүүлэх</small></button>
+        <button class="menu-btn test" data-mode="quiz"><span>📖</span><b>閱讀</b><small>Уншлага</small></button>
+        <button class="menu-btn test" data-mode="match"><span>🧩</span><b>配對</b><small>Хослуулах</small></button>
+        <button class="menu-btn test" data-mode="listen"><span>👂</span><b>聽力</b><small>Сонсгол</small></button>
+        <button class="menu-btn test" data-mode="sense"><span>🔀</span><b>句子重組</b><small>Өгүүлбэр эвлүүлэх</small></button>
+        <button class="menu-btn test" data-mode="cloze"><span>✏️</span><b>填空</b><small>Хоосон зай нөхөх</small></button>
+        <button class="menu-btn test" data-mode="challenge"><span>🏆</span><b>綜合挑戰</b><small>Холимог сорил</small></button>
+      </div>
+      <nav class="bottom-dock">
+        <button class="dock-btn active" data-dock="home">🏠<span>首頁</span></button>
+        <button class="dock-btn" data-dock="review">💔<span>錯題</span></button>
+        <button class="dock-btn" data-dock="history">📊<span>歷程</span></button>
+        <button class="dock-btn" data-dock="achievement">🏆<span>成就</span></button>
+        <button class="dock-btn" data-dock="help">📘<span>說明</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ══ HELP ══ -->
+  <section class="screen" id="helpScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-title">📘 Заавар / 使用說明</div>
+        <div class="icon-spacer"></div>
+      </header>
+      <article class="article card" id="helpArticle"></article>
+      <nav class="bottom-dock">
+        <button class="dock-btn" data-dock="home">🏠<span>首頁</span></button>
+        <button class="dock-btn" data-dock="review">💔<span>錯題</span></button>
+        <button class="dock-btn" data-dock="history">📊<span>歷程</span></button>
+        <button class="dock-btn" data-dock="achievement">🏆<span>成就</span></button>
+        <button class="dock-btn active" data-dock="help">📘<span>說明</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ══ ACHIEVEMENT ══ -->
+  <section class="screen" id="achievementScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-title">🏆 Өнөөдрийн амжилт</div>
+        <div class="icon-spacer"></div>
+      </header>
+      <div class="card achievement-card share-card">
+        <div class="achieve-top-row">
+          <div class="achieve-left">
+            <div class="achieve-date" id="achieveDate"></div>
+            <input type="text" class="achieve-editable" id="achieveTitle" placeholder="✏️ Хичээлдээ нэр өгөх...">
+          </div>
+          <img class="boar-hero boar-hero-sm" id="achievementBoar" src="assets/boar_study.png" alt="山豬大王" />
+        </div>
+        <div class="achievement-title">🏆 Өнөөдрийн амжилт</div>
+        <div class="streak-row" id="streakRow"></div>
+        <div class="achieve-stats-row">
+          <div class="diamond-row" id="diamondRow">◇◇◇</div>
+          <p class="achievement-live" id="todayStudyText">⏱ <b>0</b> минут</p>
+        </div>
+        <div class="mission-list">
+          <div class="mission-item" id="missionTask1">
+            <div>🎯 Уншлага төгс — 1 удаа</div>
+            <div class="mission-emojis" id="missionTask1Emojis"></div>
+          </div>
+          <div class="mission-item" id="missionTask2">
+            <div>🔥 Уншлага ≥80% — 3 удаа</div>
+            <div class="mission-emojis" id="missionTask2Emojis"></div>
+          </div>
+          <div class="mission-item" id="missionTask3">
+            <div>⚡ Хугацаандаа хослуулах — 3 удаа</div>
+            <div class="mission-emojis" id="missionTask3Emojis"></div>
+          </div>
+        </div>
+        <div class="unit-progress-section" id="unitProgressSection"></div>
+      </div>
+      <nav class="bottom-dock">
+        <button class="dock-btn" data-dock="home">🏠<span>首頁</span></button>
+        <button class="dock-btn" data-dock="review">💔<span>錯題</span></button>
+        <button class="dock-btn" data-dock="history">📊<span>歷程</span></button>
+        <button class="dock-btn active" data-dock="achievement">🏆<span>成就</span></button>
+        <button class="dock-btn" data-dock="help">📘<span>說明</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ══ LEARNING HISTORY (學習歷程) ══ -->
+  <section class="screen" id="historyScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-title">📊 Сурлагын явц / 學習歷程</div>
+        <div class="icon-spacer"></div>
+      </header>
+      <div class="account-bar card" id="accountBar"></div>
+      <div class="history-scroll" id="histBody"></div>
+      <nav class="bottom-dock">
+        <button class="dock-btn" data-dock="home">🏠<span>首頁</span></button>
+        <button class="dock-btn" data-dock="review">💔<span>錯題</span></button>
+        <button class="dock-btn active" data-dock="history">📊<span>歷程</span></button>
+        <button class="dock-btn" data-dock="achievement">🏆<span>成就</span></button>
+        <button class="dock-btn" data-dock="help">📘<span>說明</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ══ WORDLIST ══ -->
+  <section class="screen" id="wordlistScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-center">
+          <div class="topbar-title">🔊 單字表</div>
+          <div class="wordlist-count" id="wordlistCount"></div>
+        </div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="wordlist-scroll" id="wordlistContainer"></div>
+      <div class="wordlist-actions">
+        <button class="primary-btn" id="openPlayerBtn">▶ 單字播放器 / Үг тоглуулагч</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ INLINE PLAYER BAR ══ -->
+  <div class="player-bar hidden" id="playerBar">
+    <div class="player-bar-progress-wrap">
+      <div class="player-bar-progress" id="pbProgressBar"></div>
+    </div>
+    <div class="pb-inner">
+      <div class="pb-top-row">
+        <span class="pb-prog" id="pbProgress">1 / 1</span>
+        <button class="pb-close" id="pbCloseBtn">✕</button>
+      </div>
+      <div class="player-bar-row">
+        <button class="pb-chip" id="pbLoopBtn">∞</button>
+        <button class="pb-btn pb-sm" id="pbPrevBtn">‹</button>
+        <button class="pb-btn pb-lg" id="pbPlayBtn">▶</button>
+        <button class="pb-btn pb-sm" id="pbNextBtn">›</button>
+        <button class="pb-chip" id="pbSpeedBtn">×1.0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ REVIEW SCREEN (錯題) ══ -->
+  <div class="review-screen hidden" id="reviewScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" id="closeReviewBtn">‹</button>
+        <div class="topbar-title">💔 錯題 / Алдсан үгс</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <!-- Empty state -->
+      <div class="review-empty hidden" id="reviewEmpty">
+        <img src="assets/boar_rich_eyes.png" class="review-empty-img" alt="">
+        <p>今天還沒有錯題！🎉<br><span>Өнөөдөр алдсан үг алга!</span></p>
+      </div>
+      <!-- Word list -->
+      <div class="wordlist-scroll" id="reviewWordList"></div>
+      <!-- Action buttons -->
+      <div class="review-actions" id="reviewActions">
+        <button class="primary-btn" id="reviewQuizBtn">📖 閱讀練習（不計時）<br><small>Уншлагын дасгал (хугацаагүй)</small></button>
+        <button class="secondary-btn" id="reviewPlayerBtn">🔊 單字播放器<br><small>Алдсан үг тоглуулагч</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FLASH ══ -->
+  <section class="screen" id="flashScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back">‹</button>
+        <div class="topbar-title">🃏 翻卡</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="seg">
+        <button class="seg-btn active" data-flash-view="grid">多張 / Олон карт</button>
+        <button class="seg-btn" data-flash-view="single">單張 / Нэг карт</button>
+      </div>
+      <div class="toolbar" id="flashGridToolbar">
+        <button class="secondary-btn" id="shuffleFlashBtn">換一組 / Солих</button>
+        <button class="info-btn" id="flashInfoBtn">💡 說明</button>
+      </div>
+      <div class="flash-grid-wrap active" id="flashGridWrap">
+        <div class="flash-grid" id="flashGrid"></div>
+      </div>
+      <div class="flash-single-wrap" id="flashSingleWrap">
+        <div class="single-progress" id="flashProgress"></div>
+        <div class="single-stage">
+          <div class="flash-single-card" id="flashSingleCard"></div>
+        </div>
+        <div class="single-actions">
+          <button class="swipe-btn bad" id="swipeLeftBtn">多練練 / Дахиад давтъя</button>
+          <button class="swipe-btn good" id="swipeRightBtn">我會了 / Мэднэ</button>
+        </div>
+        <button class="secondary-btn hidden" id="flashReplayBtn">再一次 / Дахин</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ QUIZ ══ -->
+  <section class="screen game-screen" id="quizScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="menu">‹</button>
+        <div class="topbar-title" id="quizTitle">📖 閱讀</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="countdown hidden" id="quizCountdown"></div>
+      <div class="timer-box" id="quizTimerBox">
+        <div class="timer-meta">
+          <span id="quizTimerText">2:00</span>
+          <span id="quizProgressText">1 / 1</span>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="quizTimerFill"></div></div>
+      </div>
+      <div class="card quiz-card">
+        <div class="quiz-prompt" id="quizPrompt"></div>
+        <div class="quiz-pinyin" id="quizPromptPinyin"></div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+        <div class="quiz-options" id="quizOptions"></div>
+      </div>
+      <div class="result-sheet framed-result hidden" id="quizResultSheet">
+        <img class="boar-img" id="quizBoar" src="assets/boar_happy.png" alt="">
+        <h2 id="quizResultTitle">完成</h2>
+        <p id="quizResultText"></p>
+        <div class="result-actions">
+          <button class="secondary-btn hidden" id="quizWrongBtn">看錯題</button>
+          <button class="primary-btn" id="quizRestartBtn">再玩一次</button>
+          <button class="secondary-btn" id="quizAchievBtn">查看成就</button>
+          <button class="secondary-btn" id="quizMenuBtn">回首頁</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ MATCH ══ -->
+  <section class="screen game-screen" id="matchScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="menu">‹</button>
+        <div class="topbar-title">🧩 配對</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="countdown hidden" id="matchCountdown"></div>
+      <div class="timer-box">
+        <div class="timer-meta">
+          <span id="matchTimerText">0:40</span>
+          <span id="matchProgressText">0 / 9</span>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="matchTimerFill"></div></div>
+      </div>
+      <div class="match-board" id="matchBoard"></div>
+      <div class="result-sheet hidden framed-result" id="matchResultSheet">
+        <img class="boar-img" id="matchBoar" src="assets/boar_happy.png" alt="">
+        <h2 id="matchResultTitle">完成</h2>
+        <p id="matchResultText"></p>
+        <div class="result-actions">
+          <button class="primary-btn" id="matchRestartBtn">再玩一次</button>
+          <button class="secondary-btn" id="matchAchievBtn">查看成就</button>
+          <button class="secondary-btn" id="matchMenuBtn">回首頁</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SENTENCE CARDS (句子學習卡) ══ -->
+  <section class="screen" id="sentCardScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="menu">‹</button>
+        <div class="topbar-title">📝 句子學習卡 / Өгүүлбэр карт</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="sc-toolbar">
+        <span class="sc-progress" id="scProgress">1 / 1</span>
+        <button class="sc-tool" id="scPyBtn" type="button">拼音 / Пиньинь</button>
+        <button class="sc-tool" id="scShuffleBtn" type="button">🔀 隨機 / Холих</button>
+      </div>
+      <div class="card sc-card" id="scCard"></div>
+      <div class="sc-nav">
+        <button class="secondary-btn" id="scPrevBtn" type="button">‹ 上一句 / Өмнөх</button>
+        <button class="primary-btn" id="scNextBtn" type="button">下一句 / Дараах ›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CHOICE GAME (聽力 / 句子重組) ══ -->
+  <section class="screen game-screen" id="choiceGameScreen">
+    <div class="safe">
+      <header class="topbar">
+        <button class="icon-btn" data-action="menu">‹</button>
+        <div class="topbar-title" id="cgTitle">遊戲</div>
+        <button class="icon-btn" data-action="settings">⚙</button>
+      </header>
+      <div class="cg-progress" id="cgProgress">1 / 10</div>
+      <div class="card cg-card">
+        <div class="cg-prompt" id="cgPrompt"></div>
+        <button class="cg-replay hidden" id="cgReplayBtn">🔊 再聽一次 / Дахин сонсох</button>
+        <div class="cg-reveal" id="cgReveal"></div>
+        <div class="quiz-options" id="cgOptions"></div>
+      </div>
+      <div class="result-sheet framed-result hidden" id="cgResultSheet">
+        <img class="boar-img" id="cgBoar" src="assets/boar_happy.png" alt="">
+        <h2 id="cgResultTitle">完成</h2>
+        <p id="cgResultText"></p>
+        <div class="result-actions">
+          <button class="primary-btn" id="cgRestartBtn">再玩一次 / Дахин тоглох</button>
+          <button class="secondary-btn" id="cgMenuBtn">回首頁 / Нүүр хуудас</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SETTINGS SHEET ══ -->
+  <div class="settings-sheet hidden" id="settingsSheet">
+    <div class="sheet-backdrop" id="settingsBackdrop"></div>
+    <div class="sheet-panel card">
+      <div class="sheet-header">
+        <div>Тохиргоо / 設定</div>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">繁體字 / Уламжлалт ханз<br><small>關閉＝簡體字 / Унтраавал хялбаршуулсан ханз</small></div>
+        <label class="switch"><input type="checkbox" id="tradToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Нүүрэн талд пиньинь / 正面顯示拼音</div>
+        <label class="switch"><input type="checkbox" id="pinyinToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Монгол үгийг латин үсгээр / 蒙古文顯示拉丁字母<br><small>Mongol ügiig latin üsgeer</small></div>
+        <label class="switch"><input type="checkbox" id="romanToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Монгол ↔ Хятад / 蒙中對調</div>
+        <label class="switch"><input type="checkbox" id="directionToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Хятад дуудлага / 中文發音</div>
+        <label class="switch"><input type="checkbox" id="zhAudioToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Монгол дуудлага / 蒙古文發音<br><small>(төхөөрөмжид монгол дуу хоолой байвал)</small></div>
+        <label class="switch"><input type="checkbox" id="viAudioToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Чичиргээ / 震動回饋</div>
+        <label class="switch"><input type="checkbox" id="hapticToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-actions">
+        <button class="secondary-btn" id="goHomeBtn">Нүүр хуудас</button>
+        <button class="secondary-btn" id="goBackBtn">Буцах</button>
+        <button class="secondary-btn" id="resetHeartsBtn">💔 Арилгах / 重設</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ WRONG MODAL ══ -->
+  <div class="modal hidden" id="wrongModal">
+    <div class="sheet-backdrop" id="wrongBackdrop"></div>
+    <div class="sheet-panel card">
+      <div class="sheet-header">
+        <div>💔 錯題 / Алдсан үгс</div>
+        <button class="icon-btn" id="closeWrongBtn">✕</button>
+      </div>
+      <div id="wrongList"></div>
+      <button class="primary-btn" id="retryWrongBtn">再玩一次 / Дахин</button>
+    </div>
+  </div>
+
+  <!-- ══ BOAR MODAL ══ -->
+  <div class="modal hidden" id="boarModal">
+    <div class="sheet-backdrop" id="boarBackdrop"></div>
+    <div class="boar-card card">
+      <img class="boar-img" id="boarModalImg" src="assets/boar_happy.png" alt="">
+      <h3 id="boarModalTitle">Зэрлэг гахайн хаан / 山豬大王</h3>
+      <p id="boarModalText"></p>
+      <button class="primary-btn" id="closeBoarBtn">好 / OK</button>
+    </div>
+  </div>
+
+  <!-- ══ QUIZ DIFFICULTY ══ -->
+  <div class="settings-sheet hidden" id="quizDifficultySheet">
+    <div class="sheet-backdrop" id="quizDifficultyBackdrop"></div>
+    <div class="sheet-panel card">
+      <div class="sheet-header"><span>📖 閱讀難度 / Хүндрэл</span><button class="icon-btn" id="closeQuizDifficultyBtn">×</button></div>
+      <div class="difficulty-stack">
+        <button class="difficulty-btn" data-quiz-difficulty="easy"><b>簡單 / Амархан</b><small>3:00</small></button>
+        <button class="difficulty-btn" data-quiz-difficulty="normal"><b>普通 / Дунд</b><small>2:00</small></button>
+        <button class="difficulty-btn" data-quiz-difficulty="hard"><b>困難 / Хэцүү</b><small>1:30</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FLASH INFO ══ -->
+  <div class="modal hidden" id="flashInfoModal">
+    <div class="sheet-backdrop" id="flashInfoBackdrop"></div>
+    <div class="sheet-panel card">
+      <div class="sheet-header">
+        <div>💡 使用說明 / Заавар</div>
+        <button class="icon-btn" id="closeFlashInfoBtn">✕</button>
+      </div>
+      <div style="padding:4px 0 8px;line-height:1.7;font-size:14px;color:var(--sub)">
+        <p>可以練習看著單字說出蒙古文跟中文。如果忘記發音，可以從「設定」打開發音，跟著聲音練習喔！</p>
+        <p>Үгийг хараад монголоор болон хятадаар хэлж давтаарай. Дуудлагаа мартвал「Тохиргоо」-нд дуудлагыг асаагаад дагаж хэлээрэй!</p>
+        <p style="color:var(--ink);font-size:13px">⌨️ Товчлол: ← Дахиад давтъя ｜ → Мэднэ ｜ Space: Эргүүлэх</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- ══ AUTH MODAL (登入 / 註冊) ══ -->
+  <div class="modal hidden" id="authModal">
+    <div class="sheet-backdrop" id="authBackdrop"></div>
+    <div class="sheet-panel card auth-panel">
+      <div class="sheet-header">
+        <div>🐗 Бүртгэл / 帳號</div>
+        <button class="icon-btn" id="closeAuthBtn">✕</button>
+      </div>
+      <div class="auth-tabs" id="authTabs">
+        <button class="auth-tab active" id="authTabLogin">Нэвтрэх / 登入</button>
+        <button class="auth-tab" id="authTabSignup">Бүртгүүлэх / 註冊</button>
+      </div>
+      <div class="auth-mode-title hidden" id="authModeTitle"></div>
+      <label class="auth-field" id="authEmailField">
+        <span>Email</span>
+        <input type="email" id="authEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" />
+      </label>
+      <label class="auth-field" id="authPwField">
+        <span>Нууц үг / 密碼</span>
+        <input type="password" id="authPassword" autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <label class="auth-field hidden" id="authConfirmField">
+        <span>Нууц үгээ давтах / 再次輸入新密碼</span>
+        <input type="password" id="authPassword2" autocomplete="new-password" placeholder="••••••••" />
+      </label>
+      <div class="auth-hint" id="authHint">≥ 8 тэмдэгт, зөвхөн үсэг &amp; тоо / 至少 8 碼，只能英文與數字</div>
+      <div class="auth-links">
+        <button class="auth-link hidden" id="authForgotBtn">Нууц үгээ мартсан уу? / 忘記密碼？</button>
+        <button class="auth-link hidden" id="authBackLoginBtn">‹ Нэвтрэх рүү буцах / 返回登入</button>
+      </div>
+      <div id="authSignupFields" class="hidden">
+        <label class="auth-field">
+          <span>Нэр / 姓名</span>
+          <input type="text" id="authName" autocomplete="name" placeholder="王小明" />
+        </label>
+        <label class="auth-field">
+          <span>Хүйс / 性別</span>
+          <select id="authGender">
+            <option value="">— 請選擇 / Сонгох —</option>
+            <option value="male">男 / Эрэгтэй</option>
+            <option value="female">女 / Эмэгтэй</option>
+            <option value="other">其他 / Бусад</option>
+            <option value="na">不願透露 / Хэлэхгүй</option>
+          </select>
+        </label>
+        <label class="auth-field">
+          <span>Төрсөн өдөр / 生日</span>
+          <input type="date" id="authBirthday" />
+        </label>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <button class="primary-btn auth-submit" id="authSubmitBtn">Нэвтрэх / 登入</button>
+    </div>
+  </div>
+
+  <!-- ══ GROUP PICKER SHEET (加入自建群組) ══ -->
+  <div class="modal hidden" id="groupPickerModal">
+    <div class="sheet-backdrop" id="groupPickerBackdrop"></div>
+    <div class="sheet-panel card">
+      <div class="sheet-header">
+        <div>📁 Бүлэгт нэмэх / 加入群組</div>
+        <button class="icon-btn" id="closeGroupPickerBtn">✕</button>
+      </div>
+      <div class="gp-word" id="gpWord"></div>
+      <div class="gp-list" id="gpList"></div>
+      <div class="gp-create-row">
+        <input type="text" id="gpNewName" placeholder="新群組名稱 / Шинэ бүлгийн нэр" />
+        <button class="secondary-btn" id="gpCreateBtn">＋ 建立</button>
+      </div>
+    </div>
+  </div>
+
+<footer class="site-footer">
+  <p>by <a href="https://www.instagram.com/dajiangshan999" target="_blank" rel="noopener">@dajiangshan999</a> &nbsp;·&nbsp; <a href="mailto:jiang.universe999@gmail.com">jiang.universe999@gmail.com</a></p>
+  <p>© 2025 大江山 dajiangshan999. 本網站所有內容（包含設計、文字、圖片）著作權均屬作者所有，未經授權不得轉載或商業使用。</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
