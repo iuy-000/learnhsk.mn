@@ -456,9 +456,13 @@
         <div class="setting-label">Хятад дуудлага / 中文發音</div>
         <label class="switch"><input type="checkbox" id="zhAudioToggle"><span class="slider"></span></label>
       </div>
-      <div class="setting-row">
-        <div class="setting-label">Монгол дуудлага / 蒙古文發音<br><small>(төхөөрөмжид монгол дуу хоолой байвал)</small></div>
+      <div class="setting-row" style="display:none">
+        <div class="setting-label">Монгол дуудлага / 蒙古文發音</div>
         <label class="switch"><input type="checkbox" id="viAudioToggle"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row tts-test-row">
+        <button class="secondary-btn" id="ttsTestBtn" type="button">🔊 測試中文聲音 / Дуу шалгах</button>
+        <div class="tts-test-result" id="ttsTestResult"></div>
       </div>
       <div class="setting-row">
         <div class="setting-label">Чичиргээ / 震動回饋</div>

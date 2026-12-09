@@ -843,12 +843,23 @@ function getBestVoice(lang) {
   return _voices.find(v => v.lang === lang) || _voices.find(v => v.lang.startsWith(lang.split('-')[0])) || null;
 }
 let _speakSession = 0;
+// Apps like LINE / Messenger / Facebook / Instagram / WeChat open links in their
+// own built-in browser, which often cannot read text aloud.
+const IN_APP_BROWSER = /Line\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK|Twitter/i.test(navigator.userAgent);
+const NO_TTS_MSG = '這個瀏覽器不能播放聲音，請用 Safari 或 Chrome 打開\nЭнэ хөтөч дуу тоглуулж чадахгүй. Safari эсвэл Chrome-оор нээнэ үү';
+let _ttsWarned = false;
+function warnNoTts() {
+  if (_ttsWarned) return;
+  if (!('speechSynthesis' in window) || (IN_APP_BROWSER && !getBestVoice('zh-CN') && _voices.length === 0)) { _ttsWarned = true; showNote(NO_TTS_MSG); }
+}
 function speakSequence(items, onComplete, rate) {
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window)) { warnNoTts(); return; }
   // Skip Mongolian items when the device has no Mongolian voice (otherwise a
   // wrong-language voice would mangle the Cyrillic).
   items = items.map(i => (i && /^zh/.test(i.lang) && ZH_SPEAK.has(i.text)) ? { ...i, text: ZH_SPEAK.get(i.text) } : i);
-  const filtered = items.filter(i => i.text && (!/^mn/.test(i.lang) || !_voices.length || getBestVoice(i.lang)));
+  // Mongolian is never spoken (user decision); Chinese only.
+  const filtered = items.filter(i => i.text && !/^mn/.test(i.lang));
+  if (filtered.length) warnNoTts();
   if (!filtered.length) { if (onComplete) setTimeout(onComplete, 300); return; }
   const session = ++_speakSession;
   const ss = window.speechSynthesis;
@@ -1279,11 +1290,7 @@ function cgSpeak() {
   if (it && it.variant === 'listen_sent' && it.sentence) { speakSequence([{ text: sentSpeakText(it.sentence), lang: 'zh-CN' }], null, 0.85); return; }
   const c = cgState.current; if (c) speakSequence([{ text: c.zh, lang: 'zh-CN' }], null, 0.85);
 }
-function _cgSpeakVi(text, manual) {
-  if (!text) return;
-  if (!hasMnVoice()) { if (manual) showNote('這台裝置沒有蒙古語語音，只能播放中文\nЭнэ төхөөрөмжид монгол хэлний дуу хоолой алга'); return; }
-  speakSequence([{ text, lang: 'mn-MN' }], null, 0.95);
-}
+
 // Small self-hiding note at the bottom of the screen.
 function showNote(msg) {
   let el = document.getElementById('appNote');
@@ -1383,14 +1390,11 @@ function _cgRenderSenseReorder(item) {
   const s = item.sentence;
   $('#cgPrompt').innerHTML =
     `<div class="cg-sent-card">
-       <button class="cg-sent-audio" id="cgSentAudio" type="button" aria-label="聽蒙古文">🔊</button>
        <div class="cg-sent-vi">
          <div class="cg-sent-label">排成正確的句子 / Зөв өгүүлбэр болгож эмхэл:</div>
          <div class="cg-sent-text">${mnHtml(s.vi)}</div>
        </div>
      </div>`;
-  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi, true);
-  setTimeout(() => _cgSpeakVi(s.vi), 250);
 
   const tokens = shuffle(s.zh.slice().map((t, i) => ({ t, p: (s.py || [])[i] || '', key: 'k' + i })));
   $('#cgOptions').innerHTML =
@@ -1461,15 +1465,12 @@ function _cgRenderSenseCloze(item, pool) {
     : `<span class="foot-tok">${zhTokHtml(t, (s.py || [])[i])}</span>${punctTokHtml(s, i)}`).join('');
   $('#cgPrompt').innerHTML =
     `<div class="cg-sent-card">
-       <button class="cg-sent-audio" id="cgSentAudio" type="button" aria-label="聽蒙古文">🔊</button>
        <div class="cg-sent-vi">
          <div class="cg-sent-label">選出正確的詞填入空格 / Хоосон зайд тохирох үгийг сонго:</div>
          <div class="cg-sent-text">${mnHtml(s.vi)}</div>
        </div>
      </div>
      <div class="cg-cloze-sentence">${clozeZh}</div>`;
-  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi, true);
-  setTimeout(() => _cgSpeakVi(s.vi), 250);
 
   const cur = item.word;
   const first = (x) => String(x || '').split('/')[0].trim();
@@ -1988,6 +1989,17 @@ function bindEvents() {
   $('#directionToggle').onchange = e => { appState.settings.reverseDirection = e.target.checked; saveState(); renderFlash(); renderWordlist(); };
   $('#zhAudioToggle').onchange = e => { appState.settings.zhAudio = e.target.checked; saveState(); };
   $('#viAudioToggle').onchange = e => { appState.settings.viAudio = e.target.checked; saveState(); };
+  $('#ttsTestBtn').onclick = () => {
+    const out = $('#ttsTestResult');
+    if (!('speechSynthesis' in window)) { out.textContent = '❌ ' + NO_TTS_MSG; return; }
+    _voices = window.speechSynthesis.getVoices();
+    const v = getBestVoice('zh-CN');
+    speakSequence([{ text: '你好，我是山豬大王', lang: 'zh-CN' }], null, 0.9);
+    out.textContent = v
+      ? `✅ 中文語音：${v.name}\n如果還是聽不到，請檢查音量和 iPhone 側邊的靜音開關。\nДуу сонсогдохгүй бол дууны хэмжээ болон чимээгүй горимыг шалгана уу.`
+      : (IN_APP_BROWSER ? '❌ ' + NO_TTS_MSG
+         : `⚠️ 找不到中文語音（共 ${_voices.length} 個語音）。請到手機設定 → 文字轉語音，下載中文。\nУтасны тохиргооноос хятад дуу хоолой татаж авна уу.`);
+  };
   $('#romanToggle').onchange = e => { appState.settings.showRoman = e.target.checked; saveState(); rerenderForRoman(); };
   $('#tradToggle').onchange = e => { appState.settings.trad = e.target.checked; saveState(); applyScript(); rerenderForRoman(); };
   $('#hapticToggle').onchange = e => { appState.settings.haptic = e.target.checked; saveState(); };

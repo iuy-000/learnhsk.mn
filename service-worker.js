@@ -1,4 +1,4 @@
-const CACHE = 'boar-hsk-mn-v19';
+const CACHE = 'boar-hsk-mn-v20';
 const ASSETS = [
   './',
   './index.html',
