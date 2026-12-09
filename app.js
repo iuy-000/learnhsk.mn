@@ -567,7 +567,7 @@ function renderMenu() {
 function renderLevelIndicator() {
   const btn = $('#levelIndicatorBtn');
   if (!btn) return;
-  btn.innerHTML = `<span class="level-dot" style="background:${levelColor(appState.level)}"></span>${levelLabel(appState.level)} · 點此換程度 / Түвшин солих`;
+  btn.innerHTML = `<span class="lv-name"><span class="level-dot" style="background:${levelColor(appState.level)}"></span>${levelLabel(appState.level)}</span><span class="lv-change">換程度 / Түвшин ›</span>`;
 }
 
 // ─── Unit grid (visual unit picker) ───────────────────────────────────────────
@@ -823,7 +823,22 @@ if ('speechSynthesis' in window) {
   _voices = window.speechSynthesis.getVoices();
   window.speechSynthesis.onvoiceschanged = () => { _voices = window.speechSynthesis.getVoices(); };
   setInterval(() => { try { if (window.speechSynthesis.speaking && window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {} }, 5000);
+  // iPhone / iPad: speech only works after it was started once *inside* a tap.
+  // Speak a silent utterance on the first touch so later auto-play (after a
+  // short delay) is allowed too.
+  let _ttsUnlocked = false;
+  const unlockTts = () => {
+    if (_ttsUnlocked) return; _ttsUnlocked = true;
+    try {
+      const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'zh-CN';
+      window.speechSynthesis.speak(u);
+      _voices = window.speechSynthesis.getVoices();
+    } catch (e) {}
+    ['touchend', 'click', 'keydown'].forEach(ev => document.removeEventListener(ev, unlockTts, true));
+  };
+  ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockTts, true));
 }
+function hasMnVoice() { return !_voices.length || !!getBestVoice('mn-MN'); }
 function getBestVoice(lang) {
   return _voices.find(v => v.lang === lang) || _voices.find(v => v.lang.startsWith(lang.split('-')[0])) || null;
 }
@@ -836,7 +851,10 @@ function speakSequence(items, onComplete, rate) {
   const filtered = items.filter(i => i.text && (!/^mn/.test(i.lang) || !_voices.length || getBestVoice(i.lang)));
   if (!filtered.length) { if (onComplete) setTimeout(onComplete, 300); return; }
   const session = ++_speakSession;
-  window.speechSynthesis.cancel();
+  const ss = window.speechSynthesis;
+  if (ss.speaking || ss.pending) ss.cancel();
+  try { ss.resume(); } catch (e) {}
+  if (!_voices.length) _voices = ss.getVoices();
   function doSpeak() {
     let idx = 0;
     function speakNext() {
@@ -852,14 +870,7 @@ function speakSequence(items, onComplete, rate) {
     }
     speakNext();
   }
-  if (_voices.length) { doSpeak(); }
-  else {
-    const t0 = Date.now();
-    const poll = setInterval(() => {
-      _voices = window.speechSynthesis.getVoices();
-      if (_voices.length || Date.now() - t0 > 1500) { clearInterval(poll); doSpeak(); }
-    }, 100);
-  }
+  doSpeak();
 }
 function stopSpeech() { if ('speechSynthesis' in window) { _speakSession++; window.speechSynthesis.cancel(); } }
 function maybeSpeakFlashFront(word) {
@@ -1268,7 +1279,18 @@ function cgSpeak() {
   if (it && it.variant === 'listen_sent' && it.sentence) { speakSequence([{ text: sentSpeakText(it.sentence), lang: 'zh-CN' }], null, 0.85); return; }
   const c = cgState.current; if (c) speakSequence([{ text: c.zh, lang: 'zh-CN' }], null, 0.85);
 }
-function _cgSpeakVi(text) { if (text) speakSequence([{ text, lang: 'mn-MN' }], null, 0.95); }
+function _cgSpeakVi(text, manual) {
+  if (!text) return;
+  if (!hasMnVoice()) { if (manual) showNote('這台裝置沒有蒙古語語音，只能播放中文\nЭнэ төхөөрөмжид монгол хэлний дуу хоолой алга'); return; }
+  speakSequence([{ text, lang: 'mn-MN' }], null, 0.95);
+}
+// Small self-hiding note at the bottom of the screen.
+function showNote(msg) {
+  let el = document.getElementById('appNote');
+  if (!el) { el = document.createElement('div'); el.id = 'appNote'; el.className = 'app-note'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(showNote._t); showNote._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
 function cgNext() {
   if (!cgState.queue.length) return cgFinish();
   const item = cgState.queue.shift();
@@ -1367,7 +1389,7 @@ function _cgRenderSenseReorder(item) {
          <div class="cg-sent-text">${mnHtml(s.vi)}</div>
        </div>
      </div>`;
-  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi);
+  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi, true);
   setTimeout(() => _cgSpeakVi(s.vi), 250);
 
   const tokens = shuffle(s.zh.slice().map((t, i) => ({ t, p: (s.py || [])[i] || '', key: 'k' + i })));
@@ -1446,7 +1468,7 @@ function _cgRenderSenseCloze(item, pool) {
        </div>
      </div>
      <div class="cg-cloze-sentence">${clozeZh}</div>`;
-  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi);
+  $('#cgSentAudio').onclick = () => _cgSpeakVi(s.vi, true);
   setTimeout(() => _cgSpeakVi(s.vi), 250);
 
   const cur = item.word;

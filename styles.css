@@ -927,18 +927,27 @@ body.py-on .zh-py{display:block}
 .foot-tok.tok-punct{margin-left:-6px}
 .sc-sent .foot-tok.tok-punct{margin-left:-8px}
 
-/* ══ Home: compact unit / level card ══ */
-.menu-top{padding:10px 12px;gap:7px;border-radius:24px}
-.menu-top-row{gap:8px;align-items:center}
-.unit-change-btn{padding:6px 11px;border-radius:13px;gap:0}
-.unit-change-title{font-size:14px;line-height:1.25}
-.menu-unit-vi{font-size:10px;margin-top:0}
-.menu-unit-vi .mn-rom{display:inline;margin:0 0 0 4px;font-size:.9em}
-.unit-change-hint{font-size:10px;margin-top:1px}
-.menu-top .icon-btn{width:36px;height:36px;font-size:16px;border-radius:14px}
-.level-indicator-row{padding-top:6px}
-.level-indicator-btn{padding:4px 10px;font-size:11px;border-radius:11px;gap:5px;border-width:1px}
-.level-indicator-btn .level-dot{width:8px;height:8px}
+/* ══ Home header: quote card + level/unit card, with breathing room ══ */
+.quote-box{min-height:0;padding:12px 16px}
+.quote-boar-avatar{width:50px;height:50px}
+.quote-zh{font-size:17px;line-height:1.4}
+.quote-vi{font-size:12.5px;margin-top:4px;line-height:1.45}
+.menu-top{padding:12px 14px;gap:10px;border-radius:24px}
+.mt-head{display:flex;align-items:center;gap:10px}
+.mt-head .level-indicator-btn{flex:1;min-width:0;justify-content:space-between;padding:7px 12px;font-size:12.5px;border-radius:12px;border-width:1px;background:#fff}
+.lv-name{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--ink);white-space:nowrap}
+.lv-change{font-size:11px;color:var(--sub);font-weight:600;white-space:nowrap}
+.level-indicator-btn .level-dot{width:9px;height:9px;flex:0 0 auto}
+.menu-top .icon-btn{width:38px;height:38px;font-size:17px;border-radius:12px;flex:0 0 auto}
+.unit-change-btn{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 14px;border-radius:16px}
+.unit-change-title{font-size:16px;line-height:1.3}
+.menu-unit-vi{font-size:12px;margin-top:3px;line-height:1.35}
+.menu-unit-vi .mn-rom{display:block;margin:1px 0 0;font-size:.88em}
+.unit-change-hint{font-size:11px;line-height:1.35;text-align:right;color:var(--accent);font-weight:700;padding-left:12px;border-left:1px solid var(--line)}
+
+/* small self-hiding note (e.g. no Mongolian voice on this phone) */
+.app-note{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);max-width:86vw;background:rgba(40,32,26,.92);color:#fff;font-size:13px;line-height:1.45;text-align:center;white-space:pre-line;padding:10px 14px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:999}
+.app-note.show{opacity:1;transform:translate(-50%,0)}
 
 /* 🏆 綜合挑戰: sentence-meaning options + per-type score on the result sheet */
 .cg-sent-opt{font-size:16px;line-height:1.4;text-align:left;font-weight:700}
